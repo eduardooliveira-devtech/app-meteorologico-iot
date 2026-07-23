@@ -1,0 +1,65 @@
+# ========================
+# Dependencias
+# ========================
+node_modules/
+
+# ========================
+# Env / Seguranca
+# ========================
+.env
+.env.local
+.env.*.local
+
+# ========================
+# Build / Cache
+# ========================
+dist/
+web-build/
+build/
+.expo/
+.metro-health-check*
+*.tsbuildinfo
+
+# ========================
+# Logs
+# ========================
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ========================
+# Sistema / Editores
+# ========================
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
+*.pem
+*.jks
+*.p12
+*.p8
+*.key
+*.mobileprovision
+
+# ========================
+# Expo / React Native
+# ========================
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+.kotlin/
+*.orig.*
+
+# pastas nativas geradas
+/ios/
+/android/
+
+# ========================
+# EAS Build
+# ========================
+.eas/
