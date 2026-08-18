@@ -1,6 +1,6 @@
 # Estacao Meteorologica
 
-Sistema completo de monitoramento meteorologico com ESP32, API Node.js e aplicativo React Native (Expo).
+Sistema completo de monitoramento meteorologico com ESP32, API Node.js e aplicativo React Native (Expo). Integra dados locais do sensor com dados climaticos externos da API Open-Meteo.
 
 ---
 
@@ -21,41 +21,50 @@ aplicativo/
 │   ├── config/
 │   │   └── index.js              # Configuracoes do servidor
 │   ├── controllers/
-│   │   └── MeteorologiaController.js
+│   │   ├── MeteorologiaController.js
+│   │   └── ClimaExternoController.js
 │   ├── middlewares/
 │   │   └── requestLogger.js      # Logger de requisicoes
 │   ├── models/
-│   │   └── MeteorologiaModel.js  # Armazenamento em memoria
+│   │   ├── MeteorologiaModel.js  # Armazenamento em memoria (ESP32)
+│   │   └── ClimaExternoModel.js  # Armazenamento em memoria (externo)
 │   ├── routes/
-│   │   └── meteorologiaRoutes.js
+│   │   ├── meteorologiaRoutes.js
+│   │   └── climaExternoRoutes.js
 │   ├── services/
-│   │   └── MeteorologiaService.js # Validacao e regras de negocio
+│   │   ├── MeteorologiaService.js
+│   │   └── ClimaExternoService.js # Integra com Open-Meteo
 │   ├── utils/
-│   │   └── logger.js             # Logger colorido no terminal
-│   ├── app.js                    # Configuracao do Express
-│   ├── server.js                 # Inicializacao do servidor
+│   │   ├── logger.js
+│   │   └── weatherCodes.js       # Codigos WMO em portugues
+│   ├── app.js
+│   ├── server.js
 │   ├── package.json
-│   ├── .env                      # Variaveis de ambiente (nao commitar)
-│   ├── .env.example              # Template das variaveis
+│   ├── .env
+│   ├── .env.example
 │   └── README.md
 │
 ├── frontend/
 │   ├── src/
 │   │   ├── components/
-│   │   │   ├── DadoCard.js           # Card de sensor reutilizavel
-│   │   │   ├── GraficoTemperatura.js  # Grafico de linha
+│   │   │   ├── ClimaCard.js           # Card do clima externo
+│   │   │   ├── DadoCard.js            # Card de sensor reutilizavel
+│   │   │   ├── DiferencaCard.js       # Comparacao local vs externo
+│   │   │   ├── GraficoTemperatura.js  # Grafico dual-line
 │   │   │   ├── HistoricoCard.js       # Card de historico
 │   │   │   └── StatusIndicator.js     # Indicador Online/Offline
 │   │   ├── hooks/
-│   │   │   └── useMeteorologia.js     # Hook de polling (2s)
+│   │   │   ├── useMeteorologia.js     # Polling sensor (2s)
+│   │   │   └── useClimaExterno.js     # Polling clima externo (10min)
 │   │   ├── navigation/
-│   │   │   └── AppNavigator.js        # Navegacao
+│   │   │   └── AppNavigator.js
 │   │   ├── screens/
 │   │   │   └── DashboardScreen.js     # Tela principal
 │   │   ├── services/
-│   │   │   └── api.js                 # Cliente axios
+│   │   │   └── api.js
 │   │   └── utils/
-│   │       └── formatadores.js        # Formatacao de valores
+│   │       ├── formatadores.js
+│   │       └── weatherCodes.js        # Traducao WMO codes
 │   ├── App.js
 │   ├── app.json
 │   └── package.json
@@ -113,12 +122,17 @@ Escaneie o QR Code com o Expo Go ou execute no emulador.
 |----------|--------|-----------|
 | `PORT` | `3000` | Porta do servidor |
 | `NODE_ENV` | `development` | Ambiente (development/production) |
+| `CLIMA_LATITUDE` | `-1.29389` | Latitude da cidade (Open-Meteo) |
+| `CLIMA_LONGITUDE` | `-47.92639` | Longitude da cidade (Open-Meteo) |
+| `CLIMA_TIMEZONE` | `America/Belem` | Timezone da cidade |
+| `CLIMA_CIDADE` | `Castanhal` | Nome da cidade |
+| `CLIMA_ESTADO` | `PA` | Estado |
 
 ### Frontend
 
 | Variavel | Descricao |
 |----------|-----------|
-| `EXPO_PUBLIC_API_URL` | URL da API (opcional, usa localhost por padrao) |
+| `EXPO_PUBLIC_API_URL` | URL da API (opcional, usa Render por padrao) |
 
 ---
 
@@ -130,39 +144,42 @@ Escaneie o QR Code com o Expo Go ou execute no emulador.
 GET /api/health
 ```
 
-### Receber Dados (ESP32)
+### Dados do Sensor (ESP32)
+
+| Rota | Metodo | Descricao |
+|------|--------|-----------|
+| `/api/meteorologia` | POST | Receber dados do ESP32 |
+| `/api/meteorologia` | GET | Obter ultimo registro |
+| `/api/meteorologia/historico` | GET | Obter historico (max 20) |
+
+### Clima Externo (Open-Meteo)
+
+| Rota | Metodo | Descricao |
+|------|--------|-----------|
+| `/api/clima` | GET | Obter clima atual da cidade |
+| `/api/clima/historico` | GET | Obter historico climatico (max 30) |
+
+---
+
+## Fluxo de Dados
 
 ```
-POST /api/meteorologia
+Open-Meteo API ──┐                  ┌── ClimaCard (Clima da Cidade)
+                 ├─► Backend ──► ──┤
+ESP32/Wokwi ─────┘    Node.js      ├── DadoCard (Sensor Local)
+                                   ├── DiferencaCard (Comparacao)
+                                   └── Grafico (Dual-line)
 ```
 
-Body:
-```json
-{
-  "temperaturaDHT": 24.00,
-  "umidade": 40.00,
-  "pressao": 1013.27,
-  "altitude": -0.17
-}
-```
-
-### Obter Ultimo Registro
-
-```
-GET /api/meteorologia
-```
-
-### Obter Historico
-
-```
-GET /api/meteorologia/historico
-```
+- **Sensor local:** polling a cada 2 segundos
+- **Clima externo:** polling a cada 10 minutos (cache no backend)
+- As duas fontes sao independentes — se uma cair, a outra continua funcionando
 
 ---
 
 ## Configuracao do ESP32 (Wokwi)
 
-No arquivo `esp32/src/api.cpp`, configure as constantes `API_HOST` e `API_PORT` para apontar ao backend:
+No arquivo `esp32/src/api.cpp`, configure as constantes `API_HOST` e `API_PORT`:
 
 ```cpp
 #define API_HOST "app-meteorologico-iot.onrender.com"
@@ -176,7 +193,7 @@ Para ambiente local, use o IP do seu computador:
 #define API_PORT 3000
 ```
 
-No emulador Android, use `10.0.2.2` como alias para o localhost do computador.
+No emulador Android, use `10.0.2.2` como alias para o localhost.
 
 ---
 
@@ -190,7 +207,7 @@ No emulador Android, use `10.0.2.2` como alias para o localhost do computador.
 4. Configure:
    - **Build Command:** `cd backend && npm install`
    - **Start Command:** `cd backend && npm start`
-5. Adicione a variavel `PORT=3000` no painel
+5. Adicione as variaveis de ambiente no painel (PORT, CLIMA_*)
 
 ### Frontend (APK com EAS Build)
 
@@ -203,8 +220,6 @@ npx eas build:android --profile preview
 
 ## Simulacao Wokwi (ESP32)
 
-O firmware do ESP32 foi desenvolvido e simulado no [Wokwi](https://wokwi.com). Para rodar a simulacao:
-
 1. Acesse [wokwi.com](https://wokwi.com) e crie um novo projeto Arduino
 2. Copie o conteudo de `esp32/diagram.json` para o diagrama do projeto
 3. Copie todos os arquivos de `esp32/src/` para o projeto
@@ -212,20 +227,21 @@ O firmware do ESP32 foi desenvolvido e simulado no [Wokwi](https://wokwi.com). P
 5. Configure o IP do servidor em `api.cpp` (`API_HOST` e `API_PORT`)
 6. Clique em **Start**
 
-Para testar localmente, use o IP da sua maquina no `API_HOST`. No emulador Android, use `10.0.2.2` como alias para o localhost.
-
 > Detalhes completos: veja [esp32/README.md](esp32/README.md)
 
 ---
 
 ## Funcionalidades
 
-- Simulacao completa no Wokwi (ESP32 + BMP180 + DHT22)
-- Polling automatico a cada 2 segundos
-- Indicador Online/Offline
+- Duas fontes de dados: sensor local (ESP32) e API externa (Open-Meteo)
+- Comparacao em tempo real entre temperatura local e externa
+- Grafico de temperatura com duas linhas (local + externa)
+- Polling automatico do sensor a cada 2 segundos
+- Polling do clima externo a cada 10 minutos (com cache)
+- Indicador Online/Offline para cada fonte de dados
 - Cards com icone, valor e unidade para cada sensor
-- Grafico de temperatura (DHT22)
-- Historico dos ultimos 20 registros
+- Historico dos ultimos 20 registros do sensor
 - Pull-to-refresh
-- Tratamento de erros com exibicao de "--"
+- Tratamento de erros por fonte de dados (independentes)
 - Logger colorido no terminal do backend
+- Simulacao completa no Wokwi (ESP32 + BMP180 + DHT22)
