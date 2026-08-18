@@ -1,15 +1,12 @@
 import axios from 'axios';
 import { Platform } from 'react-native';
 
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || (
-  Platform.OS === 'android'
-    ? 'http://10.0.2.2:3000'
-    : 'http://localhost:3000'
-);
+const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 
+  'https://app-meteorologico-iot.onrender.com';
 
 const api = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 5000,
+  timeout: 10000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -22,6 +19,11 @@ export const obterDadosMeteorologia = async () => {
 
 export const obterHistorico = async () => {
   const response = await api.get('/api/meteorologia/historico');
+  return response.data;
+};
+
+export const obterClimaExterno = async () => {
+  const response = await api.get('/api/clima');
   return response.data;
 };
 

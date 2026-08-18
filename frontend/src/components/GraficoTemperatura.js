@@ -1,10 +1,12 @@
 import React from 'react';
 import { View, Text, StyleSheet, Dimensions } from 'react-native';
 import { LineChart } from 'react-native-chart-kit';
-import { formatarValor } from '../utils/formatadores';
 
-const GraficoTemperatura = ({ historico }) => {
-  if (!historico || historico.length < 2) {
+const GraficoTemperatura = ({ historico, historicoExterno }) => {
+  const temDadosLocais = historico && historico.length >= 2;
+  const temDadosExternos = historicoExterno && historicoExterno.length >= 2;
+
+  if (!temDadosLocais && !temDadosExternos) {
     return (
       <View style={styles.container}>
         <Text style={styles.titulo}>Grafico de Temperatura</Text>
@@ -16,33 +18,61 @@ const GraficoTemperatura = ({ historico }) => {
     );
   }
 
-  const dadosInvertidos = [...historico].reverse();
-  const labels = dadosInvertidos.map((_, idx) => {
-    if (idx % Math.ceil(dadosInvertidos.length / 6) === 0) {
-      return `${dadosInvertidos.length - idx}`;
+  const dadosInvertidos = temDadosLocais ? [...historico].reverse() : [];
+  const dadosExtInvertidos = temDadosExternos ? [...historicoExterno].reverse() : [];
+
+  const maxLen = Math.max(dadosInvertidos.length, dadosExtInvertidos.length);
+
+  const labels = Array.from({ length: maxLen }, (_, idx) => {
+    if (idx % Math.ceil(maxLen / 6) === 0) {
+      return `${maxLen - idx}`;
     }
     return '';
   });
 
-  const tempDHT = dadosInvertidos.map((d) => d.temperaturaDHT || 0);
+  const datasets = [];
 
-  const data = {
-    labels,
-    datasets: [
-      {
-        data: tempDHT,
-        color: () => '#ef5350',
-        strokeWidth: 2,
-      },
-    ],
-    legend: ['Temperatura'],
-  };
+  if (temDadosLocais) {
+    const tempLocal = dadosInvertidos.map((d) => d.temperaturaDHT || 0);
+    datasets.push({
+      data: tempLocal,
+      color: () => '#ef5350',
+      strokeWidth: 2,
+    });
+  }
+
+  if (temDadosExternos) {
+    const tempExterna = dadosExtInvertidos.map((d) => d.temperatura || 0);
+    datasets.push({
+      data: tempExterna,
+      color: () => '#1565c0',
+      strokeWidth: 2,
+    });
+  }
+
+  const data = { labels, datasets };
 
   const screenWidth = Dimensions.get('window').width - 32;
 
   return (
     <View style={styles.container}>
       <Text style={styles.titulo}>Grafico de Temperatura</Text>
+
+      <View style={styles.legendaContainer}>
+        {temDadosLocais && (
+          <View style={styles.legendaItem}>
+            <View style={[styles.legendaCor, { backgroundColor: '#ef5350' }]} />
+            <Text style={styles.legendaTexto}>Local (DHT22)</Text>
+          </View>
+        )}
+        {temDadosExternos && (
+          <View style={styles.legendaItem}>
+            <View style={[styles.legendaCor, { backgroundColor: '#1565c0' }]} />
+            <Text style={styles.legendaTexto}>Externa</Text>
+          </View>
+        )}
+      </View>
+
       <LineChart
         data={data}
         width={screenWidth}
@@ -56,8 +86,8 @@ const GraficoTemperatura = ({ historico }) => {
           labelColor: (opacity = 1) => `rgba(120, 144, 156, ${opacity})`,
           style: { borderRadius: 16 },
           propsForDots: {
-            r: '4',
-            strokeWidth: '2',
+            r: '3',
+            strokeWidth: '1',
             stroke: '#5c6bc0',
           },
           propsForBackgroundLines: {
@@ -69,7 +99,6 @@ const GraficoTemperatura = ({ historico }) => {
         style={styles.grafico}
         fromZero={false}
       />
-
     </View>
   );
 };
@@ -91,7 +120,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
     color: '#263238',
-    marginBottom: 12,
+    marginBottom: 8,
   },
   grafico: {
     borderRadius: 16,
@@ -116,7 +145,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     gap: 20,
-    marginTop: 8,
+    marginBottom: 4,
   },
   legendaItem: {
     flexDirection: 'row',

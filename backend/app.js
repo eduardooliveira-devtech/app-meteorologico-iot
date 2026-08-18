@@ -3,6 +3,7 @@ const cors = require('cors');
 const config = require('./config');
 const requestLogger = require('./middlewares/requestLogger');
 const meteorologiaRoutes = require('./routes/meteorologiaRoutes');
+const climaExternoRoutes = require('./routes/climaExternoRoutes');
 const logger = require('./utils/logger');
 
 const app = express();
@@ -21,6 +22,7 @@ app.get('/api/health', (req, res) => {
 });
 
 app.use('/api/meteorologia', meteorologiaRoutes);
+app.use('/api/clima', climaExternoRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ erro: 'Rota nao encontrada.' });
