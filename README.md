@@ -8,6 +8,15 @@ Sistema completo de monitoramento meteorologico com ESP32, API Node.js e aplicat
 
 ```
 aplicativo/
+├── esp32/
+│   ├── src/
+│   │   ├── Meteorologia.ino      # Codigo principal (setup + loop)
+│   │   ├── wifi.h / wifi.cpp     # Conexao WiFi
+│   │   ├── api.h / api.cpp       # Envio HTTP POST para a API
+│   │   └── libraries.txt         # Bibliotecas Wokwi
+│   ├── diagram.json              # Diagrama do circuito Wokwi
+│   └── README.md
+│
 ├── backend/
 │   ├── config/
 │   │   └── index.js              # Configuracoes do servidor
@@ -27,7 +36,8 @@ aplicativo/
 │   ├── server.js                 # Inicializacao do servidor
 │   ├── package.json
 │   ├── .env                      # Variaveis de ambiente (nao commitar)
-│   └── .env.example              # Template das variaveis
+│   ├── .env.example              # Template das variaveis
+│   └── README.md
 │
 ├── frontend/
 │   ├── src/
@@ -62,10 +72,15 @@ aplicativo/
 - npm
 - Expo CLI (`npx expo install`)
 - Emulador Android ou dispositivo com Expo Go
+- [Wokwi](https://wokwi.com) (conta gratuita para simulacao do ESP32)
 
 ---
 
 ## Como Instalar e Executar
+
+### ESP32 (Simulacao Wokwi)
+
+Acesse [wokwi.com](https://wokwi.com), crie um projeto Arduino e copie os arquivos de `esp32/src/`. Veja [esp32/README.md](esp32/README.md) para detalhes.
 
 ### Backend
 
@@ -147,10 +162,18 @@ GET /api/meteorologia/historico
 
 ## Configuracao do ESP32 (Wokwi)
 
-No Wokwi, configure o ESP32 para enviar POST para:
+No arquivo `esp32/src/api.cpp`, configure as constantes `API_HOST` e `API_PORT` para apontar ao backend:
 
+```cpp
+#define API_HOST "app-meteorologico-iot.onrender.com"
+#define API_PORT 80
 ```
-http://<IP_DO_COMPUTADOR>:3000/api/meteorologia
+
+Para ambiente local, use o IP do seu computador:
+
+```cpp
+#define API_HOST "192.168.1.100"
+#define API_PORT 3000
 ```
 
 No emulador Android, use `10.0.2.2` como alias para o localhost do computador.
@@ -178,8 +201,26 @@ npx eas build:android --profile preview
 
 ---
 
+## Simulacao Wokwi (ESP32)
+
+O firmware do ESP32 foi desenvolvido e simulado no [Wokwi](https://wokwi.com). Para rodar a simulacao:
+
+1. Acesse [wokwi.com](https://wokwi.com) e crie um novo projeto Arduino
+2. Copie o conteudo de `esp32/diagram.json` para o diagrama do projeto
+3. Copie todos os arquivos de `esp32/src/` para o projeto
+4. As bibliotecas serao detectadas via `libraries.txt`
+5. Configure o IP do servidor em `api.cpp` (`API_HOST` e `API_PORT`)
+6. Clique em **Start**
+
+Para testar localmente, use o IP da sua maquina no `API_HOST`. No emulador Android, use `10.0.2.2` como alias para o localhost.
+
+> Detalhes completos: veja [esp32/README.md](esp32/README.md)
+
+---
+
 ## Funcionalidades
 
+- Simulacao completa no Wokwi (ESP32 + BMP180 + DHT22)
 - Polling automatico a cada 2 segundos
 - Indicador Online/Offline
 - Cards com icone, valor e unidade para cada sensor
